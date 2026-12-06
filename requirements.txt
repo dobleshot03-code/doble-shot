@@ -1,0 +1,5 @@
+google-genai>=1.20
+feedparser>=6.0
+requests>=2.31
+Pillow>=10.0
+edge-tts>=6.1
