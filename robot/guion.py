@@ -1,0 +1,130 @@
+"""Le pide a Gemini que elija las noticias y escriba el guion del día."""
+import json
+import random
+import time
+
+from . import config
+
+ESTILO = """
+Sos el equipo de guionistas de "Doble Shot: Ponete al día", un noticiero diario en
+formato podcast, con estilo de resumen informativo tipo CNN: claro, ágil, con algo de
+humor liviano pero sin exagerar. Dura unos 5 minutos.
+
+CONDUCTORES
+- Morgan (hombre) y Ale (mujer). Se turnan, se dan pie, hacen algún comentario breve.
+- Hablan en español rioplatense suave (voseo natural: "fijate", "mirá"), sin modismos
+  forzados ni exagerados.
+
+ESTRUCTURA OBLIGATORIA, EN ESTE ORDEN
+1. Apertura: "Buen día" + una referencia al café (nunca al mate). NUNCA decir la hora.
+   Variá la frase de apertura cada día (no repitas las de los episodios anteriores).
+2. Clima: UNA sola frase corta con Montevideo y Buenos Aires juntas (máxima y si llueve).
+3. Tecnología: 7 u 8 noticias (es el bloque principal). IA, empresas tech, ciberseguridad,
+   gadgets, videojuegos, redes sociales, espacio, ciencia aplicada.
+4. Internacionales: exactamente 3 noticias, las más importantes del mundo.
+5. Chisme: 1 o 2 noticias de farándula/espectáculos para cerrar, en tono liviano.
+6. Cierre: Morgan dice "Esto fue Doble Shot" y Ale cierra con "Y ya estás al día" o una
+   variante, más "Buen día".
+
+REGLAS
+- Largo total de lo hablado: entre {min} y {max} palabras.
+- Evitá noticias sobre muertes, ataques con víctimas o tragedias, salvo que sea algo que
+  realmente cambie el mundo. Preferí política, economía, diplomacia, ciencia y clima.
+- Contá cada noticia con tus propias palabras. No copies frases de las fuentes. Podés
+  nombrar el medio ("según Reuters...") cuando aporte.
+- Solo usá hechos que estén en las noticias candidatas. No inventes datos, cifras ni nombres.
+- El chisme siempre como "se reporta que", "según TMZ", nunca como hecho confirmado si
+  la fuente no lo confirma. Nada de contenido sexual explícito ni de menores.
+- No digas "las fuentes están en la descripción" ni menciones links.
+- No repitas noticias que ya se contaron en los episodios anteriores (lista abajo),
+  salvo que haya una novedad importante; en ese caso contá solo la novedad.
+- Escribí todo en texto plano para ser leído en voz alta: sin emojis, sin asteriscos,
+  sin siglas raras sin explicar, números escritos de forma que se lean bien.
+
+ADEMÁS, un adelanto para TikTok:
+- "tiktok_lineas": diálogo de 110 a 150 palabras (unos 50-60 segundos) con las 3 o 4
+  noticias más llamativas del día, que termine invitando a escuchar el episodio completo
+  en Spotify.
+- "tiktok_titulares": 4 titulares MUY cortos (máximo 7 palabras cada uno) para mostrar
+  en pantalla, en el mismo orden del adelanto.
+- "tiktok_caption": texto del posteo, máximo 300 caracteres, con 5 a 8 hashtags.
+
+RESPONDÉ SOLO con un JSON válido con esta forma:
+{{
+  "titulo": "título del episodio, corto y atractivo (máx 70 caracteres)",
+  "resumen": "2 o 3 frases que resuman el episodio",
+  "noticias_usadas": ["ids de las noticias usadas, en orden"],
+  "lineas": [{{"habla": "Morgan", "texto": "..."}}, {{"habla": "Ale", "texto": "..."}}],
+  "tiktok_lineas": [{{"habla": "Ale", "texto": "..."}}],
+  "tiktok_titulares": ["...", "...", "...", "..."],
+  "tiktok_caption": "..."
+}}
+""".format(min=config.PALABRAS_MIN, max=config.PALABRAS_MAX)
+
+
+def _armar_prompt(noticias: dict, clima: dict, historial: list, fecha_txt: str) -> str:
+    bloques = [ESTILO, f"\nFECHA DEL EPISODIO: {fecha_txt}\n"]
+    bloques.append("CLIMA DE HOY: " + json.dumps(clima, ensure_ascii=False))
+    previos = [t for ep in historial[-7:] for t in ep.get("temas", [])]
+    bloques.append("\nNOTICIAS YA CONTADAS EN EPISODIOS ANTERIORES:\n- " +
+                   ("\n- ".join(previos) if previos else "(ninguna)"))
+    aperturas = [ep.get("apertura", "") for ep in historial[-7:] if ep.get("apertura")]
+    if aperturas:
+        bloques.append("\nAPERTURAS USADAS ANTES (no las repitas):\n- " + "\n- ".join(aperturas))
+    for categoria, items in noticias.items():
+        bloques.append(f"\nNOTICIAS CANDIDATAS – {categoria.upper()}:")
+        for n in items:
+            bloques.append(f"[{n['id']}] ({n['fuente']}) {n['titulo']} — {n['resumen']}")
+    return "\n".join(bloques)
+
+
+def contar_palabras(lineas: list) -> int:
+    return sum(len(l["texto"].split()) for l in lineas)
+
+
+def _validar(g: dict) -> dict:
+    for campo in ("titulo", "lineas", "tiktok_lineas", "tiktok_titulares", "tiktok_caption"):
+        if not g.get(campo):
+            raise ValueError(f"Falta el campo {campo}")
+    for lista in ("lineas", "tiktok_lineas"):
+        g[lista] = [
+            {"habla": l["habla"] if l.get("habla") in config.CONDUCTORES else "Morgan",
+             "texto": l["texto"].replace("*", "").strip()}
+            for l in g[lista] if l.get("texto", "").strip()
+        ]
+    return g
+
+
+def escribir(noticias: dict, clima: dict, historial: list, fecha_txt: str) -> dict:
+    from google import genai
+    from google.genai import types
+
+    cliente = genai.Client(api_key=config.GEMINI_API_KEY)
+    prompt = _armar_prompt(noticias, clima, historial, fecha_txt)
+    ultimo_error = None
+    for intento in range(4):
+        try:
+            extra = ""
+            if intento and ultimo_error:
+                extra = f"\n\nCORRECCIÓN DEL INTENTO ANTERIOR: {ultimo_error}"
+            resp = cliente.models.generate_content(
+                model=config.MODELO_TEXTO,
+                contents=prompt + extra,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.9,
+                ),
+            )
+            g = _validar(json.loads(resp.text))
+            palabras = contar_palabras(g["lineas"])
+            print(f"  Guion: {palabras} palabras")
+            if palabras > config.PALABRAS_MAX + 120:
+                ultimo_error = (f"El guion tenía {palabras} palabras; tiene que tener como "
+                                f"máximo {config.PALABRAS_MAX}. Acortalo.")
+                continue
+            return g
+        except Exception as e:
+            ultimo_error = f"Respuesta inválida ({e}). Respondé solo con el JSON pedido."
+            print(f"  ! intento {intento + 1}: {e}")
+            time.sleep(10 + random.random() * 10)
+    raise RuntimeError(f"Gemini no pudo escribir el guion: {ultimo_error}")
