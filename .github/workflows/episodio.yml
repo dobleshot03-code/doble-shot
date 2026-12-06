@@ -1,1 +1,67 @@
 name: Episodio diario
+
+on:
+  schedule:
+    - cron: "15 7 * * *"   # 07:15 UTC = 04:15 en Uruguay (todos los días)
+  workflow_dispatch:         # botón "Run workflow" para generar uno a mano
+
+permissions:
+  contents: write
+
+concurrency:
+  group: episodio
+  cancel-in-progress: false
+
+jobs:
+  episodio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      PODCAST_EMAIL: ${{ vars.PODCAST_EMAIL }}
+      GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL }}
+      GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar programas
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -r requirements.txt
+
+      - name: Generar episodio
+        run: python -m robot.main
+
+      - name: Publicar el audio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(jq -r .tag salida/meta.json)
+          ARCHIVO=$(jq -r .archivo salida/meta.json)
+          TITULO=$(jq -r .titulo salida/meta.json)
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" "salida/$ARCHIVO" --title "$TITULO" \
+            --notes-file salida/guion.txt --latest=false
+
+      - name: Actualizar el feed del podcast
+        run: |
+          git config user.name "Doble Shot Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/ data/
+          git commit -m "Episodio $(jq -r .tag salida/meta.json)"
+          git push
+
+      - name: Mandar el video por Telegram
+        run: python -m robot.telegram
+
+      - name: Avisar si algo falló
+        if: failure()
+        run: python -m robot.telegram --error
