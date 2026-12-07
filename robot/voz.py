@@ -4,6 +4,7 @@ Primero intenta con Gemini (voces de Google). Si falla, usa voces de respaldo
 gratuitas con acento uruguayo (edge-tts), así el episodio sale igual.
 """
 import asyncio
+import re
 import subprocess
 import tempfile
 import time
@@ -30,57 +31,78 @@ def _bloques(lineas: list, max_palabras: int = 230) -> list[list]:
     return bloques
 
 
-def _wav(pcm: bytes, ruta: Path):
+def _wav(pcm: bytes, ruta: Path, tasa: int = FREQ):
     with wave.open(str(ruta), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
-        w.setframerate(FREQ)
+        w.setframerate(tasa)
         w.writeframes(pcm)
+
+
+def _tasa(mime: str) -> int:
+    for parte in (mime or "").split(";"):
+        if parte.strip().startswith("rate="):
+            return int(parte.strip()[5:])
+    return FREQ
+
+
+def _pedir_audio(cliente, types, texto: str, speech_config) -> tuple[bytes, int]:
+    resp = cliente.models.generate_content(
+        model=config.MODELO_VOZ,
+        contents=texto,
+        config=types.GenerateContentConfig(response_modalities=["AUDIO"],
+                                           speech_config=speech_config),
+    )
+    datos = resp.candidates[0].content.parts[0].inline_data
+    return datos.data, _tasa(datos.mime_type)
 
 
 def _gemini(lineas: list, carpeta: Path) -> list[Path]:
     from google import genai
     from google.genai import types
 
-    cliente = genai.Client(api_key=config.GEMINI_API_KEY)
-    voces = [
-        types.SpeakerVoiceConfig(
-            speaker=nombre,
-            voice_config=types.VoiceConfig(
-                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voz)),
-        )
-        for nombre, voz in config.VOZ_GEMINI.items()
-    ]
+    cliente = genai.Client(api_key=config.GEMINI_API_KEY,
+                           http_options=types.HttpOptions(api_version="v1beta"))
+
+    def voz(nombre):
+        return types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(
+            voice_name=config.VOZ_GEMINI[nombre]))
+
+    estilo = ("Hablá con acento porteño (rioplatense), con voseo y tono de podcast "
+              "relajado: un noticiero matutino claro, ágil y cálido, con ritmo natural.")
     partes = []
-    for i, bloque in enumerate(_bloques(lineas)):
-        texto = "\n".join(f"{l['habla']}: {l['texto']}" for l in bloque)
-        indicacion = (
-            "Leé este diálogo de un noticiero matutino en español rioplatense, con tono "
-            "de conductores de noticias: claro, ágil y cálido, ritmo natural.\n\n" + texto
-        )
-        for intento in range(4):
+    # 1) Diálogo completo con dos voces (lo ideal)
+    try:
+        multi = types.SpeechConfig(multi_speaker_voice_config=types.MultiSpeakerVoiceConfig(
+            speaker_voice_configs=[types.SpeakerVoiceConfig(speaker=n, voice_config=voz(n))
+                                   for n in config.VOZ_GEMINI]))
+        for i, bloque in enumerate(_bloques(lineas)):
+            texto = estilo + "\n\n" + "\n".join(f"{l['habla']}: {l['texto']}" for l in bloque)
+            pcm, tasa = _pedir_audio(cliente, types, texto, multi)
+            ruta = carpeta / f"g{i:02d}.wav"
+            _wav(pcm, ruta, tasa)
+            partes.append(ruta)
+            print(f"  Voz Gemini (diálogo) tramo {i + 1}: ok")
+        return partes
+    except Exception as e:
+        print(f"  ! Diálogo con dos voces no disponible: {e}")
+    # 2) Línea por línea, cada una con la voz de su conductor
+    partes = []
+    for i, l in enumerate(lineas):
+        for intento in range(3):
             try:
-                resp = cliente.models.generate_content(
-                    model=config.MODELO_VOZ,
-                    contents=indicacion,
-                    config=types.GenerateContentConfig(
-                        response_modalities=["AUDIO"],
-                        speech_config=types.SpeechConfig(
-                            multi_speaker_voice_config=types.MultiSpeakerVoiceConfig(
-                                speaker_voice_configs=voces)),
-                    ),
-                )
-                pcm = resp.candidates[0].content.parts[0].inline_data.data
-                ruta = carpeta / f"g{i:02d}.wav"
-                _wav(pcm, ruta)
-                partes.append(ruta)
-                print(f"  Voz Gemini tramo {i + 1}: ok")
+                pcm, tasa = _pedir_audio(cliente, types, estilo + "\n\n" + l["texto"],
+                                         types.SpeechConfig(voice_config=voz(l["habla"])))
                 break
             except Exception as e:
-                print(f"  ! Voz Gemini tramo {i + 1}, intento {intento + 1}: {e}")
-                if intento == 3 or "INVALID_ARGUMENT" in str(e) or "NOT_FOUND" in str(e):
+                print(f"  ! Voz Gemini línea {i + 1}, intento {intento + 1}: {e}")
+                if intento == 2 or "INVALID_ARGUMENT" in str(e) or "NOT_FOUND" in str(e):
                     raise
-                time.sleep(20 * (intento + 1))
+                time.sleep(15 * (intento + 1))
+        ruta = carpeta / f"l{i:03d}.wav"
+        _wav(pcm, ruta, tasa)
+        partes.append(ruta)
+    print(f"  Voz Gemini (línea por línea): {len(partes)} líneas ok")
     return partes
 
 
@@ -91,8 +113,9 @@ def _respaldo(lineas: list, carpeta: Path) -> list[Path]:
         rutas = []
         for i, l in enumerate(lineas):
             ruta = carpeta / f"e{i:03d}.mp3"
+            texto = re.sub(r"<[^>]+>", "", l["texto"]).strip() or "..."
             await edge_tts.Communicate(
-                l["texto"], config.VOZ_RESPALDO[l["habla"]], rate="+5%"
+                texto, config.VOZ_RESPALDO[l["habla"]], rate="+5%"
             ).save(str(ruta))
             rutas.append(ruta)
         return rutas
