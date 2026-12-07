@@ -102,13 +102,18 @@ def main(simulacion: bool = False):
         _audio_simulado(g["tiktok_lineas"], teaser)
     else:
         motor = voz.sintetizar(g["lineas"], audio)
-        voz.sintetizar(g["tiktok_lineas"], teaser)
+        try:
+            voz.sintetizar(g["tiktok_lineas"], teaser, permitir_respaldo=False)
+        except Exception as e:
+            print(f"  ! Video de la mañana salteado: {e}")
+            teaser = None
     dur = voz.duracion(audio)
 
     print("5/5 Video para TikTok y feed...")
     portada = config.DOCS / "portada.jpg"
-    video.armar(g["tiktok_titulares"], teaser, portada, config.SALIDA / "tiktok.mp4",
-                voz.duracion(teaser), fecha_txt)
+    if teaser:
+        video.armar(g["tiktok_titulares"], teaser, portada, config.SALIDA / "tiktok.mp4",
+                    voz.duracion(teaser), fecha_txt)
 
     # Fuentes reales del episodio (salen de las noticias candidatas, no de Gemini)
     por_id = {n["id"]: n for items in noticias.values() for n in items}
