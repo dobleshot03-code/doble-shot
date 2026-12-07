@@ -38,4 +38,4 @@ jobs:
 
       - name: Avisar si algo falló
         if: failure()
-        run: python -m robot.telegram --error
+        run: python -m robot.telegram --error "el video de la tarde"
