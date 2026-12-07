@@ -45,13 +45,15 @@ REGLAS
 - Podés usar la etiqueta <laugh> (risa) como mucho 2 veces en todo el episodio, solo
   donde quede natural (por ejemplo en el chisme). No uses otras etiquetas.
 
-ADEMÁS, un adelanto para TikTok:
-- "tiktok_lineas": diálogo de 110 a 150 palabras (unos 50-60 segundos) con las 3 o 4
-  noticias más llamativas del día, que termine invitando a escuchar el episodio completo
-  en Spotify.
-- "tiktok_titulares": 4 titulares MUY cortos (máximo 7 palabras cada uno) para mostrar
-  en pantalla, en el mismo orden del adelanto.
-- "tiktok_caption": texto del posteo, máximo 300 caracteres, con 5 a 8 hashtags.
+ADEMÁS, un video corto para TikTok/Reels (pensado para que se comparta):
+- "tiktok_lineas": diálogo de 70 a 100 palabras (30-40 segundos). La PRIMERA frase es un
+  gancho fuerte que en 2 segundos haga quedarse (una pregunta o dato sorprendente, sin
+  "hola" ni "buen día"). Contá 3 noticias muy rápido, la más impactante primero. Cerrá con
+  una pregunta al público para que comente (ej: "¿Vos qué opinás?").
+- "tiktok_titulares": 3 o 4 titulares MUY cortos (máximo 6 palabras), en el orden del video.
+- "tiktok_caption": máximo 220 caracteres: una frase gancho + la pregunta para comentar +
+  5 o 6 hashtags (mezclá generales como #noticias #parati con temáticos como #ia
+  #tecnologia #uruguay #argentina). Nada más.
 
 RESPONDÉ SOLO con un JSON válido con esta forma:
 {{
