@@ -38,6 +38,9 @@ MODELO_TEXTO = os.environ.get("GEMINI_TEXT_MODEL") or "gemini-3.5-flash-lite"
 MODELO_VOZ = os.environ.get("GEMINI_TTS_MODEL") or "gemini-3.8-flash-tts"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
+USUARIO_TIKTOK = "@dobleshotpodcast"
+USUARIO_INSTAGRAM = "@dobleshot_podcast"
+
 # --- Telegram -------------------------------------------------------------
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
