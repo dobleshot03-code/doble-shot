@@ -1,0 +1,41 @@
+name: Video de la tarde
+
+on:
+  schedule:
+    - cron: "45 20 * * *"   # 20:45 UTC = 17:45 en Uruguay
+  workflow_dispatch:
+
+jobs:
+  tarde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL }}
+      GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar programas
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -r requirements.txt
+
+      - name: Armar el video de la tarde
+        run: python -m robot.tarde
+
+      - name: Mandar el video por Telegram
+        run: python -m robot.telegram --tarde
+
+      - name: Avisar si algo falló
+        if: failure()
+        run: python -m robot.telegram --error
