@@ -111,7 +111,14 @@ def main():
             continue
         audio = config.SALIDA / f"x{i}.mp3"
         mp4 = config.SALIDA / f"x{i}.mp4"
-        motor = voz.sintetizar(lineas, audio)
+        try:
+            motor = voz.sintetizar(lineas, audio, permitir_respaldo=False)
+        except Exception as e:
+            print(f"  ! Video X {i} salteado: {e}")
+            telegram.mensaje(f"⏭️ Salteé el video de X sobre «{v['tema']}»: no había voz "
+                             f"natural disponible. Tuit igual, por si lo querés usar:")
+            telegram.mensaje(v["tuit"])
+            continue
         video.armar(v.get("titulares") or [v["tema"]], audio, config.DOCS / "portada.jpg", mp4,
                     voz.duracion(audio), fecha_txt, pie="Seguinos en X",
                     usuario=config.USUARIO_X)
