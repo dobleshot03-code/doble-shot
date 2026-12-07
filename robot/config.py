@@ -26,13 +26,16 @@ ZONA_HORARIA = "America/Montevideo"
 # --- Conductores y voces -------------------------------------------------
 CONDUCTORES = ["Morgan", "Ale"]
 # Voces de Gemini (se pueden cambiar por otras de la lista de Google AI Studio)
-VOZ_GEMINI = {"Morgan": "Charon", "Ale": "Kore"}
+VOZ_GEMINI = {
+    "Morgan": os.environ.get("GEMINI_VOZ_MORGAN") or "Rami",
+    "Ale": os.environ.get("GEMINI_VOZ_ALE") or "Cleo",
+}
 # Voces de respaldo (gratis, acento uruguayo) si Gemini no responde
 VOZ_RESPALDO = {"Morgan": "es-UY-MateoNeural", "Ale": "es-UY-ValentinaNeural"}
 
 # --- Modelos de Gemini (se pueden cambiar desde las variables del repo) ---
-MODELO_TEXTO = os.environ.get("GEMINI_TEXT_MODEL") or "gemini-2.5-flash"
-MODELO_VOZ = os.environ.get("GEMINI_TTS_MODEL") or "gemini-2.5-flash-preview-tts"
+MODELO_TEXTO = os.environ.get("GEMINI_TEXT_MODEL") or "gemini-3.5-flash-lite"
+MODELO_VOZ = os.environ.get("GEMINI_TTS_MODEL") or "gemini-3.8-flash-tts"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
 # --- Telegram -------------------------------------------------------------
@@ -40,7 +43,7 @@ TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 
 # --- Duración --------------------------------------------------------------
-PALABRAS_MIN = 650
+PALABRAS_MIN = 750
 PALABRAS_MAX = 950   # ~5-6 minutos hablado
 
 # --- Clima ----------------------------------------------------------------
@@ -51,6 +54,8 @@ CIUDADES = {
 
 # --- Fuentes de noticias (RSS) --------------------------------------------
 GN = "https://news.google.com/rss/headlines/section/topic/{t}?hl=es-419&gl=UY&ceid=UY:es-419"
+GN_PAIS = "https://news.google.com/rss/headlines/section/topic/NATION?hl=es-419&gl={p}&ceid={p}:es-419"
+GN_PORTADA = "https://news.google.com/rss?hl=es-419&gl={p}&ceid={p}:es-419"
 FUENTES = {
     "tecnologia": [
         ("Techmeme", "https://www.techmeme.com/feed.xml"),
@@ -66,6 +71,14 @@ FUENTES = {
         ("France 24", "https://www.france24.com/es/rss"),
         ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
         ("Google Noticias", GN.format(t="WORLD")),
+    ],
+    "uruguay": [
+        ("Google Noticias Uruguay", GN_PAIS.format(p="UY")),
+        ("Portada Uruguay", GN_PORTADA.format(p="UY")),
+    ],
+    "argentina": [
+        ("Google Noticias Argentina", GN_PAIS.format(p="AR")),
+        ("Portada Argentina", GN_PORTADA.format(p="AR")),
     ],
     "chisme": [
         ("TMZ", "https://www.tmz.com/rss.xml"),
