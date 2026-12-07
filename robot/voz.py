@@ -16,7 +16,7 @@ from . import config
 FREQ = 24000  # Gemini devuelve PCM 16 bits mono a 24 kHz
 
 
-def _bloques(lineas: list, max_palabras: int = 230) -> list[list]:
+def _bloques(lineas: list, max_palabras: int = 350) -> list[list]:
     """Divide el diálogo en tramos de ~1 minuto para no pasar límites de la API."""
     bloques, actual, cuenta = [], [], 0
     for l in lineas:
@@ -46,63 +46,56 @@ def _tasa(mime: str) -> int:
     return FREQ
 
 
-def _pedir_audio(cliente, types, texto: str, speech_config) -> tuple[bytes, int]:
-    resp = cliente.models.generate_content(
-        model=config.MODELO_VOZ,
-        contents=texto,
-        config=types.GenerateContentConfig(response_modalities=["AUDIO"],
-                                           speech_config=speech_config),
-    )
-    datos = resp.candidates[0].content.parts[0].inline_data
-    return datos.data, _tasa(datos.mime_type)
+ESTILO_VOZ = ("Hablá con acento porteño (rioplatense), con voseo y tono de podcast relajado: "
+              "un noticiero matutino claro, ágil y cálido, con ritmo natural.")
+
+
+def _voz(nombre: str) -> dict:
+    return {"prebuiltVoiceConfig": {"voiceName": config.VOZ_GEMINI[nombre]}}
+
+
+def _pedir(cuerpo: dict) -> tuple[bytes, int]:
+    """Llama a la API de Gemini (texto a voz). Reintenta si se pasa del límite por minuto."""
+    import base64
+    import requests
+
+    url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
+           f"{config.MODELO_VOZ}:generateContent")
+    for intento in range(5):
+        r = requests.post(url, json=cuerpo, timeout=300,
+                          headers={"x-goog-api-key": config.GEMINI_API_KEY})
+        if r.status_code == 429 and intento < 4:
+            print(f"  ... límite por minuto de Gemini, espero ({intento + 1}/4)")
+            time.sleep(65)
+            continue
+        if r.status_code == 400 and "systemInstruction" in cuerpo and intento < 4:
+            cuerpo = {k: v for k, v in cuerpo.items() if k != "systemInstruction"}
+            continue
+        if not r.ok:
+            raise RuntimeError(f"{r.status_code}: {r.text[:400]}")
+        parte = r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]
+        return base64.b64decode(parte["data"]), _tasa(parte.get("mimeType", ""))
+    raise RuntimeError("Gemini no respondió después de varios intentos")
 
 
 def _gemini(lineas: list, carpeta: Path) -> list[Path]:
-    from google import genai
-    from google.genai import types
-
-    cliente = genai.Client(api_key=config.GEMINI_API_KEY,
-                           http_options=types.HttpOptions(api_version="v1beta"))
-
-    def voz(nombre):
-        return types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(
-            voice_name=config.VOZ_GEMINI[nombre]))
-
-    estilo = ("Hablá con acento porteño (rioplatense), con voseo y tono de podcast "
-              "relajado: un noticiero matutino claro, ágil y cálido, con ritmo natural.")
+    multi = {"multiSpeakerVoiceConfig": {"speakerVoiceConfigs": [
+        {"speaker": n, "voiceConfig": _voz(n)} for n in config.VOZ_GEMINI]}}
     partes = []
-    # 1) Diálogo completo con dos voces (lo ideal)
-    try:
-        multi = types.SpeechConfig(multi_speaker_voice_config=types.MultiSpeakerVoiceConfig(
-            speaker_voice_configs=[types.SpeakerVoiceConfig(speaker=n, voice_config=voz(n))
-                                   for n in config.VOZ_GEMINI]))
-        for i, bloque in enumerate(_bloques(lineas)):
-            texto = estilo + "\n\n" + "\n".join(f"{l['habla']}: {l['texto']}" for l in bloque)
-            pcm, tasa = _pedir_audio(cliente, types, texto, multi)
-            ruta = carpeta / f"g{i:02d}.wav"
-            _wav(pcm, ruta, tasa)
-            partes.append(ruta)
-            print(f"  Voz Gemini (diálogo) tramo {i + 1}: ok")
-        return partes
-    except Exception as e:
-        print(f"  ! Diálogo con dos voces no disponible: {e}")
-    # 2) Línea por línea, cada una con la voz de su conductor
-    partes = []
-    for i, l in enumerate(lineas):
-        for intento in range(3):
-            try:
-                pcm, tasa = _pedir_audio(cliente, types, estilo + "\n\n" + l["texto"],
-                                         types.SpeechConfig(voice_config=voz(l["habla"])))
-                break
-            except Exception as e:
-                print(f"  ! Voz Gemini línea {i + 1}, intento {intento + 1}: {e}")
-                if intento == 2 or "INVALID_ARGUMENT" in str(e) or "NOT_FOUND" in str(e):
-                    raise
-                time.sleep(15 * (intento + 1))
-        ruta = carpeta / f"l{i:03d}.wav"
+    for i, bloque in enumerate(_bloques(lineas)):
+        cuerpo = {
+            "systemInstruction": {"parts": [{"text": ESTILO_VOZ}]},
+            "contents": [{"role": "user", "parts": [
+                {"text": l["texto"], "speechMetadata": {"speaker": l["habla"]}}
+                for l in bloque]}],
+            "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": multi},
+        }
+        pcm, tasa = _pedir(cuerpo)
+        ruta = carpeta / f"g{i:02d}.wav"
         _wav(pcm, ruta, tasa)
         partes.append(ruta)
-    print(f"  Voz Gemini (línea por línea): {len(partes)} líneas ok")
+        print(f"  Voz Gemini tramo {i + 1}: ok")
+        time.sleep(20)  # respetar el límite por minuto del nivel gratuito
     return partes
 
 
