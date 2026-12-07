@@ -95,7 +95,7 @@ def main(simulacion: bool = False):
         g = guion.escribir(noticias, clima, historial, fecha_txt)
 
     print("4/5 Generando voces...")
-    audio = config.SALIDA / f"doble-shot-{fecha_corta}.mp3"
+    audio = config.SALIDA / f"doble-shot-{fecha_corta}-{ahora:%H%M}.mp3"
     teaser = config.SALIDA / "tiktok.mp3"
     if simulacion:
         motor = _audio_simulado(g["lineas"], audio)
@@ -123,9 +123,11 @@ def main(simulacion: bool = False):
         "url_audio": config.url_audio(tag, audio.name),
         "bytes": audio.stat().st_size,
         "duracion": dur,
-        "guid": f"doble-shot-{fecha_corta}",
+        "guid": f"doble-shot-{fecha_corta}-{ahora:%H%M}",
     }
-    episodios = [e for e in feed.cargar() if e["guid"] != episodio["guid"]] + [episodio]
+    # si se regenera el mismo día, reemplaza el episodio anterior de ese día
+    episodios = [e for e in feed.cargar()
+                 if not e["guid"].startswith(f"doble-shot-{fecha_corta}")] + [episodio]
     feed.guardar(episodios)
     feed.generar(episodios)
 
