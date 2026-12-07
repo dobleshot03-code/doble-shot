@@ -59,6 +59,7 @@ CIUDADES = {
 GN = "https://news.google.com/rss/headlines/section/topic/{t}?hl=es-419&gl=UY&ceid=UY:es-419"
 GN_PAIS = "https://news.google.com/rss/headlines/section/topic/NATION?hl=es-419&gl={p}&ceid={p}:es-419"
 GN_PORTADA = "https://news.google.com/rss?hl=es-419&gl={p}&ceid={p}:es-419"
+GN_BUSCAR = "https://news.google.com/rss/search?q={q}&hl=es-419&gl=UY&ceid=UY:es-419"
 FUENTES = {
     "tecnologia": [
         ("Techmeme", "https://www.techmeme.com/feed.xml"),
@@ -75,13 +76,18 @@ FUENTES = {
         ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
         ("Google Noticias", GN.format(t="WORLD")),
     ],
-    "uruguay": [
-        ("Google Noticias Uruguay", GN_PAIS.format(p="UY")),
-        ("Portada Uruguay", GN_PORTADA.format(p="UY")),
+    "uruguay": [  # solo medios uruguayos, para que la noticia sea de Uruguay
+        ("Montevideo Portal", GN_BUSCAR.format(q="site:montevideo.com.uy+when:1d")),
+        ("El Observador", GN_BUSCAR.format(q="site:elobservador.com.uy+when:1d")),
+        ("la diaria", GN_BUSCAR.format(q="site:ladiaria.com.uy+when:1d")),
+        ("Subrayado", GN_BUSCAR.format(q="site:subrayado.com.uy+when:1d")),
+        ("El País Uruguay", GN_BUSCAR.format(q="site:elpais.com.uy+when:1d")),
     ],
-    "argentina": [
+    "argentina": [  # solo medios argentinos
         ("Google Noticias Argentina", GN_PAIS.format(p="AR")),
-        ("Portada Argentina", GN_PORTADA.format(p="AR")),
+        ("Infobae", GN_BUSCAR.format(q="site:infobae.com/politica+when:1d")),
+        ("La Nación", GN_BUSCAR.format(q="site:lanacion.com.ar+when:1d")),
+        ("Clarín", GN_BUSCAR.format(q="site:clarin.com+when:1d")),
     ],
     "chisme": [
         ("TMZ", "https://www.tmz.com/rss.xml"),
