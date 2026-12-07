@@ -139,8 +139,12 @@ def _unir(partes: list[Path], destino: Path, pausa: float):
                        check=True)
 
 
-def sintetizar(lineas: list, destino: Path) -> str:
-    """Genera el MP3. Devuelve qué motor de voz se usó."""
+def sintetizar(lineas: list, destino: Path, permitir_respaldo: bool = True) -> str:
+    """Genera el MP3. Devuelve qué motor de voz se usó.
+
+    Con permitir_respaldo=False (videos cortos) nunca usa la voz robótica: si Gemini
+    no puede, lanza un error para que ese video se saltee.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         carpeta = Path(tmp)
         if config.GEMINI_API_KEY:
@@ -148,6 +152,8 @@ def sintetizar(lineas: list, destino: Path) -> str:
                 _unir(_gemini(lineas, carpeta), destino, pausa=0.35)
                 return "gemini"
             except Exception as e:
+                if not permitir_respaldo:
+                    raise RuntimeError(f"Sin voz natural disponible: {e}")
                 print(f"  ! Gemini no pudo generar la voz, uso respaldo: {e}")
         _unir(_respaldo(lineas, carpeta), destino, pausa=0.25)
         return "respaldo"
