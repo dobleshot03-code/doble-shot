@@ -21,7 +21,10 @@ ESTRUCTURA OBLIGATORIA, EN ESTE ORDEN
 2. Clima: UNA sola frase corta con Montevideo y Buenos Aires juntas (máxima y si llueve).
 3. Tecnología: 6 o 7 noticias (es el bloque principal). IA, empresas tech, ciberseguridad,
    gadgets, videojuegos, redes sociales, espacio, ciencia aplicada.
-4. Internacionales: exactamente 3 noticias, las más importantes del mundo.
+4. Internacionales: exactamente 3 noticias del mundo que NO sean de política (nada de gobiernos,
+   elecciones, partidos, diplomacia ni guerras). Elegí las más importantes o llamativas de
+   ciencia, economía y negocios, salud, clima y medio ambiente, espacio, cultura, deportes o
+   curiosidades.
 5. Uruguay: exactamente 1 noticia, la más destacada del día EN Uruguay (que pase en Uruguay o
    tenga protagonistas uruguayos; nunca una noticia internacional contada por un medio uruguayo).
 6. Argentina: exactamente 1 noticia, la más destacada del día EN Argentina (que pase en
@@ -33,7 +36,7 @@ ESTRUCTURA OBLIGATORIA, EN ESTE ORDEN
 REGLAS
 - Largo total de lo hablado: entre {min} y {max} palabras.
 - Evitá noticias sobre muertes, ataques con víctimas o tragedias, salvo que sea algo que
-  realmente cambie el mundo. Preferí política, economía, diplomacia, ciencia y clima.
+  realmente cambie el mundo. Preferí ciencia, economía, tecnología, salud y clima.
 - Contá cada noticia con tus propias palabras. No copies frases de las fuentes. Podés
   nombrar el medio ("según Reuters...") cuando aporte.
 - Solo usá hechos que estén en las noticias candidatas. No inventes datos, cifras ni nombres.
