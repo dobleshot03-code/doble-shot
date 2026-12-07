@@ -22,8 +22,10 @@ ESTRUCTURA OBLIGATORIA, EN ESTE ORDEN
 3. Tecnología: 6 o 7 noticias (es el bloque principal). IA, empresas tech, ciberseguridad,
    gadgets, videojuegos, redes sociales, espacio, ciencia aplicada.
 4. Internacionales: exactamente 3 noticias, las más importantes del mundo.
-5. Uruguay: exactamente 1 noticia, la más destacada del día en Uruguay.
-6. Argentina: exactamente 1 noticia, la más destacada del día en Argentina.
+5. Uruguay: exactamente 1 noticia, la más destacada del día EN Uruguay (que pase en Uruguay o
+   tenga protagonistas uruguayos; nunca una noticia internacional contada por un medio uruguayo).
+6. Argentina: exactamente 1 noticia, la más destacada del día EN Argentina (que pase en
+   Argentina o tenga protagonistas argentinos).
 7. Chisme: 1 noticia de farándula/espectáculos para cerrar, en tono liviano.
 8. Cierre: Morgan dice "Esto fue Doble Shot" y Ale cierra con "Y ya estás al día" o una
    variante, más "Buen día".
