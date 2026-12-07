@@ -40,6 +40,7 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
 USUARIO_TIKTOK = "@dobleshotpodcast"
 USUARIO_INSTAGRAM = "@dobleshot_podcast"
+USUARIO_X = "@DobleShotPod"
 
 # --- Telegram -------------------------------------------------------------
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
