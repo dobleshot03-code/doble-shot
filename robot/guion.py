@@ -18,7 +18,8 @@ CONDUCTORES
 ESTRUCTURA OBLIGATORIA, EN ESTE ORDEN
 1. Apertura: "Buen día" + una referencia al café (nunca al mate). NUNCA decir la hora.
    Variá la frase de apertura cada día (no repitas las de los episodios anteriores).
-2. Clima: UNA sola frase corta con Montevideo y Buenos Aires juntas (máxima y si llueve).
+2. Clima: UNA sola frase corta con Montevideo y Buenos Aires juntas: cielo_durante_el_dia y
+   máxima. Respetá la "instruccion" de cada ciudad sobre la lluvia.
 3. Tecnología: 6 o 7 noticias (es el bloque principal). IA, empresas tech, ciberseguridad,
    gadgets, videojuegos, redes sociales, espacio, ciencia aplicada.
 4. Internacionales: exactamente 3 noticias del mundo que NO sean de política (nada de gobiernos,
