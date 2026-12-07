@@ -37,13 +37,18 @@ def video(ruta, leyenda: str):
 
 def enviar_del_dia():
     meta = json.loads((config.SALIDA / "meta.json").read_text(encoding="utf-8"))
-    video(config.SALIDA / "tiktok.mp4", "☀️ Video de la mañana")
-    mensaje(meta["tiktok_caption"])
+    if (config.SALIDA / "tiktok.mp4").exists():
+        video(config.SALIDA / "tiktok.mp4", "☀️ Video de la mañana")
+        mensaje(meta["tiktok_caption"])
+    else:
+        mensaje("⏭️ Hoy no hay video de la mañana: Gemini no tenía voces naturales disponibles.")
     if meta.get("motor_voz") != "gemini":
         mensaje(f"⚠️ Hoy el episodio salió con las voces de respaldo ({meta['motor_voz']}).")
 
 
 def enviar_tarde():
+    if not (config.SALIDA / "tarde.json").exists():
+        return  # el video se salteó (ya se avisó)
     meta = json.loads((config.SALIDA / "tarde.json").read_text(encoding="utf-8"))
     video(config.SALIDA / "tarde.mp4", "🌇 Video de la tarde")
     mensaje(meta["caption"])
