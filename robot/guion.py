@@ -19,11 +19,13 @@ ESTRUCTURA OBLIGATORIA, EN ESTE ORDEN
 1. Apertura: "Buen día" + una referencia al café (nunca al mate). NUNCA decir la hora.
    Variá la frase de apertura cada día (no repitas las de los episodios anteriores).
 2. Clima: UNA sola frase corta con Montevideo y Buenos Aires juntas (máxima y si llueve).
-3. Tecnología: 7 u 8 noticias (es el bloque principal). IA, empresas tech, ciberseguridad,
+3. Tecnología: 6 o 7 noticias (es el bloque principal). IA, empresas tech, ciberseguridad,
    gadgets, videojuegos, redes sociales, espacio, ciencia aplicada.
 4. Internacionales: exactamente 3 noticias, las más importantes del mundo.
-5. Chisme: 1 o 2 noticias de farándula/espectáculos para cerrar, en tono liviano.
-6. Cierre: Morgan dice "Esto fue Doble Shot" y Ale cierra con "Y ya estás al día" o una
+5. Uruguay: exactamente 1 noticia, la más destacada del día en Uruguay.
+6. Argentina: exactamente 1 noticia, la más destacada del día en Argentina.
+7. Chisme: 1 noticia de farándula/espectáculos para cerrar, en tono liviano.
+8. Cierre: Morgan dice "Esto fue Doble Shot" y Ale cierra con "Y ya estás al día" o una
    variante, más "Buen día".
 
 REGLAS
@@ -40,6 +42,8 @@ REGLAS
   salvo que haya una novedad importante; en ese caso contá solo la novedad.
 - Escribí todo en texto plano para ser leído en voz alta: sin emojis, sin asteriscos,
   sin siglas raras sin explicar, números escritos de forma que se lean bien.
+- Podés usar la etiqueta <laugh> (risa) como mucho 2 veces en todo el episodio, solo
+  donde quede natural (por ejemplo en el chisme). No uses otras etiquetas.
 
 ADEMÁS, un adelanto para TikTok:
 - "tiktok_lineas": diálogo de 110 a 150 palabras (unos 50-60 segundos) con las 3 o 4
@@ -121,6 +125,11 @@ def escribir(noticias: dict, clima: dict, historial: list, fecha_txt: str) -> di
             if palabras > config.PALABRAS_MAX + 120:
                 ultimo_error = (f"El guion tenía {palabras} palabras; tiene que tener como "
                                 f"máximo {config.PALABRAS_MAX}. Acortalo.")
+                continue
+            if palabras < config.PALABRAS_MIN - 80 and intento < 3:
+                ultimo_error = (f"El guion tenía solo {palabras} palabras; tiene que tener entre "
+                                f"{config.PALABRAS_MIN} y {config.PALABRAS_MAX}. Desarrollá un "
+                                f"poco más cada noticia (contexto y por qué importa).")
                 continue
             return g
         except Exception as e:
