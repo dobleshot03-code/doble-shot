@@ -40,7 +40,8 @@ def _fondo(portada: Image.Image) -> Image.Image:
     return fondo
 
 
-def _cuadro(fondo, titular: str, numero: int, total: int, fecha_txt: str) -> Image.Image:
+def _cuadro(fondo, titular: str, numero: int, total: int, fecha_txt: str,
+            pie: str = "Episodio completo en Spotify") -> Image.Image:
     img = fondo.copy()
     d = ImageDraw.Draw(img)
     chica, media, grande = _fuente(40), _fuente(46), _fuente(80)
@@ -54,13 +55,13 @@ def _cuadro(fondo, titular: str, numero: int, total: int, fecha_txt: str) -> Ima
         y += 100
     d.text((ANCHO // 2, 1390), f"{numero} / {total}", font=chica, fill=VIOLETA, anchor="mm")
     d.rounded_rectangle((ANCHO // 2 - 430, 1700, ANCHO // 2 + 430, 1790), 24, fill=NEGRO)
-    d.text((ANCHO // 2, 1745), "Episodio completo en Spotify", font=media, fill=CREMA, anchor="mm")
-    d.text((ANCHO // 2, 1840), "@dobleshot", font=chica, fill=NEGRO, anchor="mm")
+    d.text((ANCHO // 2, 1745), pie, font=media, fill=CREMA, anchor="mm")
+    d.text((ANCHO // 2, 1840), config.USUARIO_TIKTOK, font=chica, fill=NEGRO, anchor="mm")
     return img
 
 
 def armar(titulares: list[str], audio: Path, portada: Path, destino: Path,
-          duracion_audio: float, fecha_txt: str):
+          duracion_audio: float, fecha_txt: str, pie: str = "Episodio completo en Spotify"):
     titulares = [t for t in titulares if t.strip()][:5] or [config.PODCAST_TITULO]
     fondo = _fondo(Image.open(portada))
     por_cuadro = duracion_audio / len(titulares)
@@ -69,7 +70,7 @@ def armar(titulares: list[str], audio: Path, portada: Path, destino: Path,
         with open(lista, "w") as f:
             for i, t in enumerate(titulares):
                 ruta = Path(tmp) / f"c{i}.png"
-                _cuadro(fondo, t, i + 1, len(titulares), fecha_txt).save(ruta)
+                _cuadro(fondo, t, i + 1, len(titulares), fecha_txt, pie).save(ruta)
                 f.write(f"file '{ruta}'\nduration {por_cuadro:.2f}\n")
             f.write(f"file '{ruta}'\n")  # requisito del concat de ffmpeg
         filtro = (
