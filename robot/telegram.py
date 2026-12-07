@@ -37,12 +37,16 @@ def video(ruta, leyenda: str):
 
 def enviar_del_dia():
     meta = json.loads((config.SALIDA / "meta.json").read_text(encoding="utf-8"))
-    video(config.SALIDA / "tiktok.mp4", "🎬 Video para TikTok de hoy")
-    mensaje("📋 Texto para el posteo (copiá y pegá):\n\n" + meta["tiktok_caption"])
-    mensaje(f"☕ Episodio publicado: {meta['titulo']}\n"
-            f"Duración: {int(meta['duracion'] // 60)} min {int(meta['duracion'] % 60)} s · "
-            f"Voz: {meta['motor_voz']}\n"
-            f"Spotify lo toma del feed en unos minutos.")
+    video(config.SALIDA / "tiktok.mp4", "☀️ Video de la mañana")
+    mensaje(meta["tiktok_caption"])
+    if meta.get("motor_voz") != "gemini":
+        mensaje(f"⚠️ Hoy el episodio salió con las voces de respaldo ({meta['motor_voz']}).")
+
+
+def enviar_tarde():
+    meta = json.loads((config.SALIDA / "tarde.json").read_text(encoding="utf-8"))
+    video(config.SALIDA / "tarde.mp4", "🌇 Video de la tarde")
+    mensaje(meta["caption"])
 
 
 if __name__ == "__main__":
@@ -50,5 +54,7 @@ if __name__ == "__main__":
         mensaje("⚠️ Doble Shot: hoy el episodio no se pudo generar. "
                 "Revisá la pestaña Actions del repositorio para ver el detalle. "
                 "El robot vuelve a intentar mañana a la misma hora.")
+    elif len(sys.argv) > 1 and sys.argv[1] == "--tarde":
+        enviar_tarde()
     else:
         enviar_del_dia()
