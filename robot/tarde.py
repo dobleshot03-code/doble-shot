@@ -66,7 +66,14 @@ def main():
         raise RuntimeError("Gemini no pudo escribir el video de la tarde")
 
     audio = config.SALIDA / "tarde.mp3"
-    motor = voz.sintetizar(lineas, audio)
+    try:
+        motor = voz.sintetizar(lineas, audio, permitir_respaldo=False)
+    except Exception as e:
+        from . import telegram
+        telegram.mensaje("⏭️ Hoy no hay video de la tarde: Gemini no tenía voces naturales "
+                         "disponibles.")
+        print(f"Salteado: {e}")
+        raise SystemExit(0)
     video.armar(g.get("titulares") or ["Lo más comentado del día"], audio,
                 config.DOCS / "portada.jpg", config.SALIDA / "tarde.mp4",
                 voz.duracion(audio), fecha_txt, pie="Escuchanos en Spotify")
