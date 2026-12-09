@@ -54,5 +54,24 @@
       "Mariah Carey Set to Perform at Super Bowl LXI"
     ],
     "apertura": "Muy buen día para todos. Arrancamos este martes preparando un buen café negro bien caliente, sin prisa pero sin pausa, para ponernos al día con todo lo que está pasando en este nuevo episodio de Doble Shot."
+  },
+  {
+    "fecha": "2026-12-09",
+    "temas": [
+      "Spotify says it is laying off 5% of its workforce, or around 400 employees, as part of a broader reorganization (Diya Majumdar/Reuters)",
+      "Closed-weight models accounted for ~70% of spend on OpenRouter as of November, down from ~90% a year ago; open-weight models accounted for ~78% of token usage (Christopher Mims/Wall Street Journal)",
+      "A PhD student details how Claude Fable 5.2 identified a new dwarf planet candidate in just five hours after being prompted to analyze public telescope data (Anthropic)",
+      "A US official says JPMorgan CEO Jamie Dimon is among executives set to attend a White House roundtable on AI and critical infrastructure security on Wednesday (Shikhar Gupta/CNBC)",
+      "Niantic Spatial introduces Vega, its foundation AI model that it says can create real-world 3D maps from photos, drone footage, and sensor data within minutes (Amit Katwala/MIT Technology Review)",
+      "Inside OpenAI's effort to stop rogue AI agents in training, including an automated \"Control Room\" that halts runs on its own if engineers are slow to respond (Cade Metz/New York Times)",
+      "Sources: ex-OpenAI COO Brad Lightcap is in talks to raise ~$300M led by Thrive at a ~$1.3B valuation for Exponential, which works on energy for data centers (Bloomberg)",
+      "EU set to unveil ‘kill switch’ in case of trade war with China",
+      "Reino Unido restringirá el acceso de menores a las redes sociales",
+      "PSG endure one of their ‘worst matches’ says Luis Enrique after Villa draw",
+      "Diputados aprobó ley de Competitividad tras negociaciones de FA y oposición; aguardan ratificación en el Senado - EL PAÍS Uruguay",
+      "Presupuesto universitario: el Gobierno evalúa flexibilizar sus números y se acerca al pedido de los rectores, que definen hoy su postura - La Nación",
+      "Pink confirma su divorcio de Carey Hart tras 21 años de matrimonio: “No fue repentino ni dramático” - Infobae"
+    ],
+    "apertura": "Buen día para todos. Arrancamos este miércoles preparando un buen café negro bien caliente, sin prisa pero sin pausa, para ponernos al día con todo lo que está pasando en este nuevo episodio de Doble Shot."
   }
 ]
