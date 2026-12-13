@@ -2,7 +2,11 @@ name: Episodio diario
 
 on:
   schedule:
-    - cron: "7 6 * * *"   # 06:07 UTC = 03:07 en Uruguay (GitHub a veces se demora 1-2 horas)
+    # Tres intentos: 05:07, 06:07 y 07:07 en Uruguay (la cuota gratis de voces de Gemini se
+    # renueva a las 05:00 de Uruguay). Si un intento ya publicó, los siguientes no hacen nada.
+    - cron: "7 8 * * *"
+    - cron: "7 9 * * *"
+    - cron: "7 10 * * *"
   workflow_dispatch:         # botón "Run workflow" para generar uno a mano
 
 permissions:
@@ -38,9 +42,11 @@ jobs:
           pip install -r requirements.txt
 
       - name: Generar episodio
+        id: gen
         run: python -m robot.main
 
       - name: Publicar el audio
+        if: steps.gen.outputs.publicar == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -52,6 +58,7 @@ jobs:
             --notes-file salida/guion.txt --latest=false
 
       - name: Actualizar el feed del podcast
+        if: steps.gen.outputs.publicar == 'true'
         run: |
           git config user.name "Doble Shot Bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -59,7 +66,8 @@ jobs:
           git commit -m "Episodio $(jq -r .tag salida/meta.json)"
           git push
 
-      - name: Mandar el video por Telegram
+      - name: Avisar por Telegram que se publicó
+        if: steps.gen.outputs.publicar == 'true'
         run: python -m robot.telegram
 
       - name: Avisar si algo falló
