@@ -38,15 +38,8 @@ def video(ruta, leyenda: str):
 def enviar_del_dia():
     meta = json.loads((config.SALIDA / "meta.json").read_text(encoding="utf-8"))
     minutos = int(meta["duracion"] // 60)
-    mensaje(f"✅ Podcast publicado: {meta['titulo']} ({minutos} min). "
+    mensaje(f"✅ Doble Shot publicado: {meta['titulo']} ({minutos} min). "
             f"En Spotify aparece en unos minutos.")
-    if (config.SALIDA / "tiktok.mp4").exists():
-        video(config.SALIDA / "tiktok.mp4", "☀️ Video de la mañana")
-        mensaje(meta["tiktok_caption"])
-    else:
-        mensaje("⏭️ Hoy no hay video de la mañana: Gemini no tenía voces naturales disponibles.")
-    if meta.get("motor_voz") != "gemini":
-        mensaje(f"⚠️ Hoy el episodio salió con las voces de respaldo ({meta['motor_voz']}).")
 
 
 def enviar_tarde():
