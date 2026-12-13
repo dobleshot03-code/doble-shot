@@ -16,7 +16,7 @@ from . import config
 FREQ = 24000  # Gemini devuelve PCM 16 bits mono a 24 kHz
 
 
-def _bloques(lineas: list, max_palabras: int = 350) -> list[list]:
+def _bloques(lineas: list, max_palabras: int = 650) -> list[list]:
     """Divide el diálogo en tramos de ~1 minuto para no pasar límites de la API."""
     bloques, actual, cuenta = [], [], 0
     for l in lineas:
@@ -64,10 +64,13 @@ def _pedir(cuerpo: dict) -> tuple[bytes, int]:
     for intento in range(5):
         r = requests.post(url, json=cuerpo, timeout=300,
                           headers={"x-goog-api-key": config.GEMINI_API_KEY})
-        if r.status_code == 429 and intento < 4:
-            print(f"  ... límite por minuto de Gemini, espero ({intento + 1}/4)")
-            time.sleep(65)
-            continue
+        if r.status_code == 429:
+            if "PerDay" in r.text or "per day" in r.text.lower():
+                raise RuntimeError("Se terminó la cuota diaria gratis de voces de Gemini")
+            if intento < 4:
+                print(f"  ... límite por minuto de Gemini, espero ({intento + 1}/4)")
+                time.sleep(65)
+                continue
         if r.status_code == 400 and "systemInstruction" in cuerpo and intento < 4:
             cuerpo = {k: v for k, v in cuerpo.items() if k != "systemInstruction"}
             continue
@@ -95,7 +98,7 @@ def _gemini(lineas: list, carpeta: Path) -> list[Path]:
         _wav(pcm, ruta, tasa)
         partes.append(ruta)
         print(f"  Voz Gemini tramo {i + 1}: ok")
-        time.sleep(20)  # respetar el límite por minuto del nivel gratuito
+        time.sleep(35)  # respetar el límite por minuto del nivel gratuito
     return partes
 
 
@@ -157,6 +160,24 @@ def sintetizar(lineas: list, destino: Path, permitir_respaldo: bool = True) -> s
                 print(f"  ! Gemini no pudo generar la voz, uso respaldo: {e}")
         _unir(_respaldo(lineas, carpeta), destino, pausa=0.25)
         return "respaldo"
+
+
+def agregar_cortina(audio: Path, cortina: Path):
+    """Si existe docs/cortina.mp3, la pone de intro (6 s) y de cierre (5 s) con fundidos."""
+    if not cortina.exists():
+        return
+    tmp = audio.with_name("con_cortina.mp3")
+    filtro = (
+        "[1:a]atrim=0:6,afade=t=out:st=4:d=2,aresample=44100,aformat=channel_layouts=mono[intro];"
+        "[1:a]atrim=0:5,afade=t=in:d=1,afade=t=out:st=3:d=2,aresample=44100,"
+        "aformat=channel_layouts=mono[outro];"
+        "[0:a]aresample=44100,aformat=channel_layouts=mono[voz];"
+        "[intro][voz][outro]concat=n=3:v=0:a=1[out]"
+    )
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(audio), "-i", str(cortina),
+                    "-filter_complex", filtro, "-map", "[out]", "-b:a", "96k", str(tmp)],
+                   check=True)
+    tmp.replace(audio)
 
 
 def duracion(ruta: Path) -> float:
