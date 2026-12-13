@@ -5,6 +5,7 @@ Uso:
     python -m robot.main --simulacion  # prueba sin internet ni claves
 """
 import json
+import os
 import sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -34,6 +35,19 @@ def _asegurar_portada():
     print(f"Portada creada desde {candidatas[0].name}")
 
 
+def _salida_workflow(publicar: bool):
+    """Le dice al workflow de GitHub si tiene que publicar o no."""
+    ruta = os.environ.get("GITHUB_OUTPUT")
+    if ruta:
+        with open(ruta, "a") as f:
+            f.write(f"publicar={'true' if publicar else 'false'}\n")
+
+
+def _ya_publicado_hoy(fecha_corta: str) -> bool:
+    return any(e["guid"].startswith(f"doble-shot-{fecha_corta}") and e.get("voz") == "gemini"
+               for e in feed.cargar())
+
+
 def _cargar_historial() -> list:
     return json.loads(HISTORIAL.read_text(encoding="utf-8")) if HISTORIAL.exists() else []
 
@@ -53,10 +67,6 @@ def _simulacion_datos():
             {"habla": "Morgan", "texto": "Esto fue Doble Shot."},
             {"habla": "Ale", "texto": "Y ya estás al día. Buen día."},
         ],
-        "tiktok_lineas": [{"habla": "Ale", "texto": "Adelanto de prueba."}],
-        "tiktok_titulares": ["Nvidia en el Senado", "Alerta por el cifrado",
-                             "DeepSeek cambia de rumbo", "Chisme del día"],
-        "tiktok_caption": "Tu resumen de la mañana en 5 minutos ☕ #noticias #tecnologia #uruguay",
     }
     return noticias, clima, g
 
@@ -76,6 +86,10 @@ def main(simulacion: bool = False):
     fecha_txt = f"{DIAS[ahora.weekday()]} {ahora.day} de {MESES[ahora.month - 1]}"
     fecha_corta = ahora.strftime("%Y-%m-%d")
     config.SALIDA.mkdir(parents=True, exist_ok=True)
+    if not simulacion and _ya_publicado_hoy(fecha_corta):
+        print("El episodio de hoy ya está publicado con voces de Gemini. Nada que hacer.")
+        _salida_workflow(False)
+        return
     _asegurar_portada()
     historial = _cargar_historial()
 
@@ -96,25 +110,26 @@ def main(simulacion: bool = False):
 
     print("4/5 Generando voces...")
     audio = config.SALIDA / f"doble-shot-{fecha_corta}-{ahora:%H%M}.mp3"
-    teaser = config.SALIDA / "tiktok.mp3"
     if simulacion:
         motor = _audio_simulado(g["lineas"], audio)
-        _audio_simulado(g["tiktok_lineas"], teaser)
     else:
-        motor = voz.sintetizar(g["lineas"], audio)
         try:
-            voz.sintetizar(g["tiktok_lineas"], teaser, permitir_respaldo=False)
+            motor = voz.sintetizar(g["lineas"], audio, permitir_respaldo=False)
         except Exception as e:
-            print(f"  ! Video de la mañana salteado: {e}")
-            teaser = None
+            from . import telegram
+            print(f"  ! Sin voces naturales: {e}")
+            ultimo = ahora.hour >= 7
+            telegram.mensaje(
+                "⚠️ Doble Shot: Gemini no tuvo voces disponibles "
+                + ("y ya no quedan reintentos hoy. No publiqué el episodio para no usar la "
+                   "voz robótica." if ultimo else
+                   "en este intento. No publico con voz robótica: reintento solo en una hora."))
+            _salida_workflow(False)
+            return
+    voz.agregar_cortina(audio, config.DOCS / "cortina.mp3")
     dur = voz.duracion(audio)
 
-    print("5/5 Video para TikTok y feed...")
-    portada = config.DOCS / "portada.jpg"
-    if teaser:
-        video.armar(g["tiktok_titulares"], teaser, portada, config.SALIDA / "tiktok.mp4",
-                    voz.duracion(teaser), fecha_txt)
-
+    print("5/5 Feed del podcast...")
     # Fuentes reales del episodio (salen de las noticias candidatas, no de Gemini)
     por_id = {n["id"]: n for items in noticias.values() for n in items}
     usadas = [por_id[i] for i in g.get("noticias_usadas", []) if i in por_id]
@@ -129,6 +144,7 @@ def main(simulacion: bool = False):
         "bytes": audio.stat().st_size,
         "duracion": dur,
         "guid": f"doble-shot-{fecha_corta}-{ahora:%H%M}",
+        "voz": motor,
     }
     # si se regenera el mismo día, reemplaza el episodio anterior de ese día
     episodios = [e for e in feed.cargar()
@@ -144,12 +160,13 @@ def main(simulacion: bool = False):
                          encoding="utf-8")
 
     meta = {"tag": tag, "archivo": audio.name, "titulo": episodio["titulo"],
-            "duracion": dur, "motor_voz": motor, "tiktok_caption": g["tiktok_caption"],
+            "duracion": dur, "motor_voz": motor,
             "palabras": sum(len(l["texto"].split()) for l in g["lineas"])}
     (config.SALIDA / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2),
                                              encoding="utf-8")
     (config.SALIDA / "guion.txt").write_text(
         "\n\n".join(f"{l['habla']}: {l['texto']}" for l in g["lineas"]), encoding="utf-8")
+    _salida_workflow(True)
     print(f"Listo: {episodio['titulo']} ({dur:.0f} s, voz {motor})")
 
 
