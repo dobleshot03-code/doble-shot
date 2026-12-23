@@ -166,5 +166,16 @@
     "duracion": 292.723333,
     "guid": "doble-shot-2026-12-21-0602",
     "voz": "gemini"
+  },
+  {
+    "fecha_iso": "2026-12-23T05:56:32.664607-03:00",
+    "titulo": "23 dic · Doble Shot: El récord de SpaceX, un adiós a Clint Eastwood y más",
+    "resumen": "Arrancamos el día analizando el histórico logro de SpaceX recuperando las dos etapas de un cohete, repasamos los ciberataques que preocupan a las empresas y cerramos con la triste despedida a una leyenda del cine.",
+    "descripcion_html": "<p>Arrancamos el día analizando el histórico logro de SpaceX recuperando las dos etapas de un cohete, repasamos los ciberataques que preocupan a las empresas y cerramos con la triste despedida a una leyenda del cine.</p><p>Fuentes:</p><ul><li><a href=\"https://techcrunch.com/2026/12/22/spacex-recovered-starship-and-its-booster-together-for-the-first-time/\">TechCrunch: SpaceX recovered Starship and its booster together for the first time</a></li><li><a href=\"https://www.xataka.com/seguridad/ciberataque-nuestros-datos-peor-parados-que-hacer-para-blindarte-dos-meses-hackeos-record\">Xataka: Con tanto ciberataque nuestros datos son los peor parados: qué hacer para protegerte al máximo tras dos meses de hackeos récord</a></li><li><a href=\"https://www.aljazeera.com/news/2026/12/23/clint-eastwood-oscar-winning-hollywood-director-dies-aged-96?traffic_source=rss\">Al Jazeera: Clint Eastwood, Oscar-winning Hollywood director, dies aged 96</a></li><li><a href=\"https://news.google.com/rss/articles/CBMiywFBVV95cUxPMlF5cUFQMTVIZDJ5YUY5Z0ZoMzlXWGZKcXUtR0Z1ZjQzY2E4elNkS2QwM0pqVDJPQTdocXRjeXg4REVfX09rU2hsVjdmNUoyOXNkOXNKbmc2NHVJR0tCNjcxNXFNVUEzMUFFOXRDUTlGNVFjNjBidmthaEEtQ3ZSbURzLUZBQ0s3aERYTUQ1eUFPcjc3OUd3Q0lKQXVkcDV1dmNVd0FHNXMzeTJSWnFrUFJweVZocXg2bHktQ1lsdmgzVHRtZjdsak1CUQ?oc=5\">El Observador: Géant desembarcó en Maldonado con una inversión de US$ 12 millones y 400 puestos de trabajo - El Observador</a></li><li><a href=\"https://news.google.com/rss/articles/CBMiuAFBVV95cUxPb3VVd2JEcXhRXy1PRDE2S2xVUUt6aTBIWEgwaVJsa1pvQnFRYkNwX3REakNrV3NCUFcySlMzN1NnbkJCSG4zRWdtMXR6OVMxN3R4bHRVQ0hPSVdNbDhvV1ZtQ2h0V1daMGNVVUltS1FLUzh2SjdKWkxPVWswLV9NckR6azItdHJyd3BHaXlwc3lmSUsweEw2ZlhPQXgxdnVHd1VFVWxTdEs2eDMycC1HdTRrNHpoa3Z2?oc=5\">Clarín: La privatización de AySA ya es un hecho: los nuevos dueños pagaron cash US$ 340 millones - Clarin.com</a></li><li><a href=\"https://www.tmz.com/2026/12/22/jessica-biel-reveals-reaction-to-justin-timberlake-alisha-wainwright-incident/\">TMZ: Jessica Biel Breaks Silence on Justin Timberlake's Hand-Holding Incident</a></li></ul><p>Las voces de Morgan y Ale son generadas con inteligencia artificial.</p>",
+    "url_audio": "https://github.com/dobleshot03-code/doble-shot/releases/download/ep-2026-12-23/doble-shot-2026-12-23-0556.mp3",
+    "bytes": 1776475,
+    "duracion": 147.971678,
+    "guid": "doble-shot-2026-12-23-0556",
+    "voz": "gemini"
   }
 ]
